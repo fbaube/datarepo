@@ -6,6 +6,7 @@ import(
 	"fmt"
 	"errors"
 	"io"
+	"os"
 	"database/sql"
 	S "strings"
 	"github.com/fbaube/oid"
@@ -200,6 +201,7 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
      dbOpString := dbOp + "(" + dbOp1 + ")"
      dbOpError  := "EngineUnique: " + dbOpString + ": "
      fmt.Fprintln(w, dbOpString, ",", SQL_toUse)
+     fmt.Fprintln(os.Stderr, dbOpString, ",", SQL_toUse) // dupish? 
 
 //   var cpf []any
 //	 cpf = pTD.ColumnPtrsFunc(pRowBuf)
@@ -239,7 +241,9 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
       } else {
 	var newID int64
      // if dbOp1 == "+" { CPF_toUse = append(CPF_toUse, &newID) } 
-     	fmt.Fprintf(w, "Exec: %d / w %d parms / %s \n",
+     	fmt.Fprintf(w, "Exec: OID<%v> / w %d parms / sql<%s> \n",
+		anOID, len(CPF), SQL_toUse)
+     	fmt.Fprintf(os.Stderr, "Exec: OID<%v> / w %d parms / sql<%s> \n", // dupish?
 		anOID, len(CPF), SQL_toUse)
 	// It is now ready for Exec()
 	var theRes sql.Result
