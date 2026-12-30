@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/fbaube/dsmnd v0.0.0-20261127170939-5dd10c8295e9
-	github.com/fbaube/fileutils v0.0.0-20261228194058-cfaacddd9eaa
+	github.com/fbaube/fileutils v0.0.0-20261230152522-d09cea7f7fa5
 	github.com/fbaube/mlog v0.0.0-20260906153105-a92fb895decf
 	github.com/fbaube/stringutils v0.0.0-20261122143006-48df54fb07e4
 	github.com/mattn/go-sqlite3 v1.14.55

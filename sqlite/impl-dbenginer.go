@@ -103,6 +103,10 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
      if pRowBuf == nil { 
 	    return errors.New("EngineUnique: nil row buffer") 
 	    }
+     if pRowBuf.OID().IsNil() {
+        // HACKY - but maybe this is correct
+        pRowBuf.SetOID(*anOID)
+     }
      if *anOID != *pRowBuf.OID() && !dbOpIsCount {
         // urn errors.New("EngineUnique: OID != row buffer OID")
         return fmt.Errorf("EngineUnique: OID != row buffer OID: " +
