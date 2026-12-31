@@ -29,13 +29,16 @@ _, err := db.Exec(`INSERT INTO event udx_xyz, anitem) VALUES (?, ?)`, udx_xyx[:]
 
 - If you pass the uuid.UUID itself, without [:], you get a
   36-character TEXT canonical string, not a 16-byte BLOB.
-- Reading back works with either form: Scan accepts a string,
-  a 36-byte text []byte, or exactly 16 raw bytes. A 16-byte
-  []byte is copied in without validation, so any 16 bytes
-  will scan as a UUID.
-- In the sqlite3 CLI, raw BLOBs show up as hex. To see them
-  as text, use SELECT hex(id). If you want readable IDs and
-  don't mind the extra space, TEXT is the alternative.
+- In the sqlite3 CLI, raw BLOBs are displated as hex. 
+  To see them as text, use SELECT hex(id). For readable 
+  IDs (w extra space), TEXT is the alternative.
+- Read back in with either form: Scan accepts (a) a string,
+  (b) a 36-byte text []byte, (c) or exactly 16 raw bytes. 
+  A 16-byte []byte is copied in without validation, 
+  so any 16 bytes will scan as a UUID.
+- Use var udx_xyz [16]byte and pass udx_xyz[:] for inserts
+  and lookups. To read one back, scan into a []byte and
+  check len(bb) == 16. Then do => copy(udx_xyz[:], bb) 
 
 */
 
