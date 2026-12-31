@@ -15,6 +15,28 @@ Create [ Temp | Temporary ] Table
 1) as select-statement
 2) ( columndef,+ tableconstraint,* )
 [ table-options:Strict ] ;
+
+NEW STUFF about using OID pri.key instead of std INTEGER pri.kay:
+https://www.perplexity.ai/session/69b97050-b644-417b-90d4-5d58c32e910a
+
+CREATE TABLE event (
+  udx_xyz BLOB PRIMARY KEY NOT NULL CHECK (length(udx_xyz) = 16), 
+  anitem  ITSTYPE 
+) STRICT, WITHOUT ROWID;
+
+udx_xyz, _ := uuid.NewV7() // then need to slice the array... 
+_, err := db.Exec(`INSERT INTO event udx_xyz, anitem) VALUES (?, ?)`, udx_xyx[:], anitem)
+
+- If you pass the uuid.UUID itself, without [:], you get a
+  36-character TEXT canonical string, not a 16-byte BLOB.
+- Reading back works with either form: Scan accepts a string,
+  a 36-byte text []byte, or exactly 16 raw bytes. A 16-byte
+  []byte is copied in without validation, so any 16 bytes
+  will scan as a UUID.
+- In the sqlite3 CLI, raw BLOBs show up as hex. To see them
+  as text, use SELECT hex(id). If you want readable IDs and
+  don't mind the extra space, TEXT is the alternative.
+
 */
 
 /*
@@ -51,25 +73,37 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 		}
 		fmt.Fprintf(pSR.w, sbDbg.String() + "\n")
 	}
-        // sqlStmt is for building the actual SQL statement
+    //  sqlStmt is for building the actual SQL statement
 	var sqlStmt S.Builder
+    // ===============
+    //  |||  PRE  |||
+    // ===============
 	sqlStmt.WriteString(fmt.Sprintf("CREATE TABLE %s(\n", pTD.StorName))
-
-	// ======================================
+	// =========================================
 	//  PRIMARY KEY IS ASSUMED - DO IT FIRST
-	//     idx_mytable integer not null
-	//     primary key autoincrement,
-	// ======================================
+	//  Tired: idx_mytable integer not null
+	//         primary key autoincrement,
+    //  Wired: udx_mytable blob primary key not 
+    //         null check (length(udx_xyz) = 16)
+	// =========================================
 	if pTD.PKname == "" {
 	   panic("pTD(" + pTD.StorName + ").PKname is not set")
 	}
 	// stmt is too long, so use a newline
-	sqlStmt.WriteString(pTD.PKname + 
-		" integer not null \n    primary key autoincrement, " +
-		"-- NOTE: integer, not int. \n")
-	// =====================================
-	// NOW ALL THE FIELDS EXPLICITLY DEFINED
-	// =====================================
+	sqlStmt.WriteString(pTD.PKname +
+    // Tired: 
+	//	" integer not null \n    primary key autoincrement, " +
+	//	"-- NOTE: integer, not int. \n")
+    // Wired:
+        " blob primary key not null \n    check (length(udx_xyz) = 16), " +
+        "-- NOTE: without rowid. \n")
+    // ===============
+    //  |||  PER  |||
+    // ===============
+	// ====================
+	//  All of the fields
+    //  explicitly defined
+	// ====================
 	for _, pCS := range pTD.ColumnSpecs {
 		colName := pCS.StorName // column name in DB
 		// println("Creating column:", pCS.String())
@@ -172,10 +206,14 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 			panic(pCS.Datatype)
 		}
 	}
-	// trim off final ",\n"
+    // ================
+    //  |||  POST  |||
+    // ================
 	ss := sqlStmt.String()
-	// and add STRICT 
-	stmt3 := ss[0:len(ss)-2] + "\n) STRICT;"
+	// trim off final ",\n" and
+	// add STRICT, WITHOUT ROWID 
+	stmt3 := ss[0:len(ss)-2] + "\n) STRICT, WITHOUT ROWID;"
+    
 	fmt.Fprintf(pSR.w, "=== %s.GenCreTblStmt.SQL ===\n%s \n",
 		pTD.StorName, stmt3) 
 	return stmt3, nil
