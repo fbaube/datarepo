@@ -8,14 +8,7 @@ import (
 	// "time"
 )
 
-/* REF
-https://www.sqlite.org/lang_createtable.html
-Create [ Temp | Temporary ] Table
-    [ If Not Exists ] [schemaname.]tablename
-1) as select-statement
-2) ( columndef,+ tableconstraint,* )
-[ table-options:Strict ] ;
-
+/*
 NEW STUFF about using OID pri.key instead of std INTEGER pri.kay:
 https://www.perplexity.ai/session/69b97050-b644-417b-90d4-5d58c32e910a
 
@@ -39,7 +32,6 @@ _, err := db.Exec(`INSERT INTO event udx_xyz, anitem) VALUES (?, ?)`, udx_xyx[:]
 - Use var udx_xyz [16]byte and pass udx_xyz[:] for inserts
   and lookups. To read one back, scan into a []byte and
   check len(bb) == 16. Then do => copy(udx_xyz[:], bb) 
-
 */
 
 /*
@@ -47,12 +39,13 @@ A digression on FKEY's ...
 
 Here is the typical use case for a foreign key:
 
-udx_inbatch integer not null references inbatch, -- int64 in Go
+udx_inbatch integer not null references inbatch, 
 foreign key(udx_inbatch) references inbatch(udx_inbatch)
 
-However... a table can have multiple foreign key references into
-another table. Here is the use case:
+However... a table can have multiple foreign key
+refs into another table. Here is the use case:
 
+[ FIXME: no more int's ]
 udx_cnt_map integer not null references contentity,
 udx_cnt_tpc integer not null references contentity,
 foreign key(udx_cnt_map) references contentity(udx_contentity),
@@ -62,7 +55,15 @@ We can detect this situation, and correct for it,
 only by counting underscores in the StorName.
 */
 
-// NewCreateTableStmt expects [TableDetails.IDName] to be set. 
+// NewCreateTableStmt needs [TableDetails.IDName] set.
+//
+// Outline of processing:
+//  - PREE: define table
+//  - REPT
+//     - FRST: udx_*
+//     - ITEM: line item
+//     - LAST: delete trailing comma
+//  - POST: close table def 
 // . 
 func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error) {
 	{
@@ -70,9 +71,9 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 		sbDbg.WriteString(fmt.Sprintf(
 			"=== %s.GenCreTblStmt.ColSpex ===\n", pTD.StorName))
 		for _, pCS := range pTD.ColumnSpecs {
-		    cnm := pCS.StorName // column name
-		    bdt := pCS.Datatype
-		    sbDbg.WriteString(fmt.Sprintf("%s:%s, ", cnm, bdt))
+		    clnm := pCS.StorName // column name
+		    bdtp := pCS.Datatype
+		    sbDbg.WriteString(fmt.Sprintf("%s:%s, ", clnm, bdtp))
 		}
 		fmt.Fprintf(pSR.w, sbDbg.String() + "\n")
 	}
@@ -99,14 +100,10 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 	//	"-- NOTE: integer, not int. \n")
     // Wired:
         " blob primary key not null \n    check (length(udx_xyz) = 16), " +
-        "-- NOTE: without rowid. \n")
-    // ===============
-    //  |||  PER  |||
-    // ===============
-	// ====================
-	//  All of the fields
-    //  explicitly defined
-	// ====================
+        "-- NOTE: byte[16] array, and no rowid. \n")
+    // ================
+    //  |||  REPT  |||
+    // ================
 	for _, pCS := range pTD.ColumnSpecs {
 		colName := pCS.StorName // column name in DB
 		// println("Creating column:", pCS.String())
@@ -121,7 +118,7 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 		/* Unimplemented:
 		BDT_NIL  =  BasicDatatype("nil") 
 		BDT_FLOT // SQLITE_FLOAT   2
-		BDT_BLOB // SQLITE_BLOB    4
+		BDT_BLOB // SQLITE_BLOB    4 // udx_* pri.keys are not handled here 
 		BDT_NULL // SQLITE_NULL    5
 		BDT_LIST // List (simple one-dimensional lists) 
 		BDT_CLXN // Collection (more-complicated data strux)
@@ -187,7 +184,7 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 				// We have to deduce "udx_contentity", which
 				// we can do confidently after passing checks.
 				var refdField string
-				if S.EqualFold(ss[0], "udx") &&
+				if  S.EqualFold(ss[0], "udx") &&
 					S.EqualFold(ss[1][0:1], refdTable[0:1]) {
 					refdField = "udx_" + refdTable
 					sqlStmt.WriteString(fmt.Sprintf(
