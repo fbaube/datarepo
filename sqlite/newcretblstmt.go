@@ -47,16 +47,16 @@ A digression on FKEY's ...
 
 Here is the typical use case for a foreign key:
 
-idx_inbatch integer not null references inbatch, -- int64 in Go
-foreign key(idx_inbatch) references inbatch(idx_inbatch)
+udx_inbatch integer not null references inbatch, -- int64 in Go
+foreign key(udx_inbatch) references inbatch(udx_inbatch)
 
 However... a table can have multiple foreign key references into
 another table. Here is the use case:
 
-idx_cnt_map integer not null references contentity,
-idx_cnt_tpc integer not null references contentity,
-foreign key(idx_cnt_map) references contentity(idx_contentity),
-foreign key(idx_cnt_tpc) references contentity(idx_contentity),
+udx_cnt_map integer not null references contentity,
+udx_cnt_tpc integer not null references contentity,
+foreign key(udx_cnt_map) references contentity(udx_contentity),
+foreign key(udx_cnt_tpc) references contentity(udx_contentity),
 
 We can detect this situation, and correct for it,
 only by counting underscores in the StorName.
@@ -153,9 +153,9 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 			panic("DUPE PRIMARY KEY: " +
 				"explicit decl'n is dupe of implicit")
 		  case D.SFT_FRKEY: 
-			//> e.g. D.ColumnSpec{D.FKEY, "idx_inbatch", 
+			//> e.g. D.ColumnSpec{D.FKEY, "udx_inbatch", 
 			//>     "inbatch", "Input batch of imported content"},
-			// The referencing fields's name is (e.g.) idx_inbatch
+			// The referencing fields's name is (e.g.) udx_inbatch
 			refgField := colName
 			// The referenced table's name is (e.g.) inbatch
 			refdTable := pCS.DispName
@@ -167,29 +167,29 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 			switch len(ss) {
 
 			case 2: // normal case, for example:
-				//> idx_inbatch integer not null ref's inbatch,
-				//> foreign key(idx_inbatch) references
-				//>     inbatch(idx_inbatch)
+				//> udx_inbatch integer not null ref's inbatch,
+				//> foreign key(udx_inbatch) references
+				//>     inbatch(udx_inbatch)
 				// BETTER:
 				// in table "contentity":
-				// idx_contentity integer not null
+				// udx_contentity integer not null
 				//     primary key autoincrement,
-				// idx_inbatch integer not null
-				//     references inbatch(idx_inbatch),
+				// udx_inbatch integer not null
+				//     references inbatch(udx_inbatch),
 				sqlStmt.WriteString(fmt.Sprintf(
 					"%s integer not null references %s(%s),\n",
 					refgField, refdTable, refgField))
 			case 3: // multiple indices into same table, e.g.
-				//> idx_cnt_map integer not null ref's cont'y,
-				//> frn key(idx_cnt_map) refs cont'y(idx_cont'y),
-				//> idx_cnt_tpc integer not null ref's cont'y,
-				//> frn key(idx_cnt_tpc) refs cont'y(idx_cont'y),
-				// We have to deduce "idx_contentity", which
+				//> udx_cnt_map integer not null ref's cont'y,
+				//> frn key(udx_cnt_map) refs cont'y(udx_cont'y),
+				//> udx_cnt_tpc integer not null ref's cont'y,
+				//> frn key(udx_cnt_tpc) refs cont'y(udx_cont'y),
+				// We have to deduce "udx_contentity", which
 				// we can do confidently after passing checks.
 				var refdField string
-				if S.EqualFold(ss[0], "idx") &&
+				if S.EqualFold(ss[0], "udx") &&
 					S.EqualFold(ss[1][0:1], refdTable[0:1]) {
-					refdField = "idx_" + refdTable
+					refdField = "udx_" + refdTable
 					sqlStmt.WriteString(fmt.Sprintf(
 					  "%s integer not null references %s(%s),\n",
 					   refgField, refdTable, refdField))

@@ -16,11 +16,13 @@ import(
 
 // EngineUnique acts on one DB record. All three arguments
 // are required, and altho the pointers must be non-nil,
-// requirements on their contents depend on which dbOp.
+// requirements on their contents depend on which dbOp
+// is passed in. 
 //
 // Input arguments:
-//  - dbOp is a single letter, and some dbOps have more
-//    than one available, as a convenience
+//  - dbOp is string BUT only the first letter is used;
+//    some dbOps have more than one letter available,
+//    as a convenience
 //  - anOID is assumed to be every table's primary key
 //    and is basically a UUID v7
 //  - anOID must always include the target DB table name 
@@ -28,8 +30,8 @@ import(
 //    assign an OID to a record *before* inserting it 
 //  - anOID is even required for KOUNT, because it 
 //    includes the target DB table name
-//  - pRowBuf is even required for DELETE because its
-//    OID must match the OID argument (as an error check)
+//  - pRowBuf is even required for DELETE because its OID
+//    must match the OID argument (as a validity check)
 //  - pRowBuf is even required for KOUNT because the 
 //    integer count is written into its last two bytes 
 //  - Except for KOUNT, pRowBuf.OID must match anOID 
@@ -206,10 +208,10 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
 //   var cpf []any
 //	 cpf = pTD.ColumnPtrsFunc(pRowBuf)
      
-     // ================
-     //  TIME to EXECUTE 	
-     // ================
-     if dbOp1 == "?" { // SELECT // might aalso be: if !dbOpIsCount { 
+     // ==========================
+     //  Now it's TIME to EXECUTE 	
+     // ==========================
+     if dbOp1 == "?" { // SELECT // might also be: if !dbOpIsCount { 
          fmt.Fprintf(w, "QueryRow: %s / %d / %s \n",
              dbOp1, anOID, SQL_toUse)
 	     // FIXME: Transaction, if active ?
@@ -225,35 +227,39 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
 	     e = row.Scan(CPF...) 
 	     fmt.Fprintf(w, "QueryRow: ret: %v \n", e)
 	
-	switch e {
-	  case sql.ErrNoRows:
-           pRowBuf.SetOID(oid.Nil)
-	       return nil // no row, no error
-	  case nil:
-	       return nil // 1 row, no error 
-	  default:
-		println("SQL ERROR: (" + e.Error() + ") SQL: " + SQL_toUse)
-		return fmt.Errorf(dbOpError + 
-		       "ID <%d> failed: %w", anOID, e)
-	}
-	panic("Oops, fallthru in SELECT")
+	     switch e {
+	       case sql.ErrNoRows:
+                pRowBuf.SetOID(oid.Nil)
+	            return nil // no row, no error
+	       case nil:
+	            return nil // 1 row, no error 
+	       default:
+                println("SQL ERROR: (" + e.Error() + ") SQL: " + SQL_toUse)
+		        return fmt.Errorf(dbOpError + 
+		               "ID <%d> failed: %w", anOID, e)
+	       }
+	     panic("Oops, fallthru in SELECT")
 	
-      } else {
-	var newID int64
+      } else { // is not SELECT
+      
+// //   var newID int64
      // if dbOp1 == "+" { CPF_toUse = append(CPF_toUse, &newID) } 
      	fmt.Fprintf(w, "Exec: OID<%v> / w %d parms / sql<%s> \n",
-		anOID, len(CPF), SQL_toUse)
+		    anOID, len(CPF), SQL_toUse)
      	fmt.Fprintf(os.Stderr, "Exec: OID<%v> / w %d parms / sql<%s> \n", // dupish?
-		anOID, len(CPF), SQL_toUse)
-	// It is now ready for Exec()
-	var theRes sql.Result
-	// FIXME: Transaction, if active ?
-	theRes, e = pSR.Handle().Exec(SQL_toUse, CPF...)
-	if e != nil {
-		fmt.Fprintf(w, dbOpError + "exec failed: %s", e)
-		return fmt.Errorf(dbOpError + "exec: %w", e) 
-	}
-	
+		    anOID, len(CPF), SQL_toUse)
+	 // It is now ready for Exec()
+        var theRes sql.Result
+	 // FIXME: Transaction, if active ?
+	    theRes, e = pSR.Handle().Exec(SQL_toUse, CPF...)
+	    if e != nil {
+		   fmt.Fprintf(w, dbOpError + "exec failed (EngineUnique L254): %s (%v)",
+                          e, theRes)
+		   return fmt.Errorf(dbOpError + "exec: %w", e) 
+	    }
+
+/* FIXME this makes NO sense any more 
+
 	if dbOp1 == "+" { // INSERT 
 	   // Did NOT use RETURNING to get new ID. 
 	   newID, e = theRes.LastInsertId()
@@ -265,6 +271,9 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
 	   	tableName, int(newID))
 	   return nil 
 	}
+
+*/
+
 	// UPDATE, DELETE
     /*
 	var nRA int64
