@@ -120,7 +120,11 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
      if !anOID.HasValidTableName() {
          return errors.New("EngineUnique: bad DB table name <" + tableName + ">")
          }
-         
+
+     // ===========================
+     //  NO ERRORS - Let's proceed 
+     // ===========================
+     var OIDa16 [16]byte
      var pTD    *DRM.TableDetails
      var pCSVs  *DRM.ColumnStringsCSV
      var pStmts *DRM.Statements
@@ -213,9 +217,9 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
      // ==========================
      if dbOp1 == "?" { // SELECT // might also be: if !dbOpIsCount { 
          fmt.Fprintf(w, "QueryRow: %s / %d / %s \n",
-             dbOp1, anOID, SQL_toUse)
+             dbOp1, OIDa16, SQL_toUse)
 	     // FIXME: Transaction, if active ?
-	     row := pSR.Handle().QueryRow(SQL_toUse, anOID)
+	     row := pSR.Handle().QueryRow(SQL_toUse, OIDa16)
 	     // ---------------------------------------------------------
 	     // What if there is no row in the result, and .Scan() can't
 	     // scan a value. What then? The error constant sql.ErrNoRows
@@ -236,7 +240,7 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
 	       default:
                 println("SQL ERROR: (" + e.Error() + ") SQL: " + SQL_toUse)
 		        return fmt.Errorf(dbOpError + 
-		               "ID <%d> failed: %w", anOID, e)
+		               "ID <%d> failed: %w", OIDa16, e)
 	       }
 	     panic("Oops, fallthru in SELECT")
 	
@@ -245,9 +249,9 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
 // //   var newID int64
      // if dbOp1 == "+" { CPF_toUse = append(CPF_toUse, &newID) } 
      	fmt.Fprintf(w, "Exec: OID<%v> / w %d parms / sql<%s> \n",
-		    anOID, len(CPF), SQL_toUse)
+		    OIDa16, len(CPF), SQL_toUse)
      	fmt.Fprintf(os.Stderr, "Exec: OID<%v> / w %d parms / sql<%s> \n", // dupish?
-		    anOID, len(CPF), SQL_toUse)
+		    OIDa16, len(CPF), SQL_toUse)
 	 // It is now ready for Exec()
         var theRes sql.Result
 	 // FIXME: Transaction, if active ?
