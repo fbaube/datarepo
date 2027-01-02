@@ -251,8 +251,13 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
      	fmt.Fprintf(w, "Exec: OID<%v> / w %d parms / sql<%s> \n",
 		    OIDa16, len(CPF), SQL_toUse)
      	fmt.Fprintf(os.Stderr, "Exec: OID<%v> / w %d parms / sql<%s> \n", // dupish?
-		    OIDa16, len(CPF), SQL_toUse)
-	 // It is now ready for Exec()
+		    OIDa16, len(CPF), SQL_toUse)	 
+     	fmt.Fprintf(os.Stderr, "CPF ColPtrsFunc: %v \n", CPF)
+     	fmt.Fprintf(os.Stderr, "CPF [0]: <%T> %v \n", CPF[0], CPF[0])
+        fmt.Fprintf(os.Stderr, "[16]byte: <%T> %v \n", OIDa16, OIDa16)
+        fmt.Fprintf(os.Stderr, "[16]byte[:]: <%T> %v \n", OIDa16[:], OIDa16[:])
+        
+     // It is now ready for Exec()
         var theRes sql.Result
 	 // FIXME: Transaction, if active ?
 	    theRes, e = pSR.Handle().Exec(SQL_toUse, CPF...)
