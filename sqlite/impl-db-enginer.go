@@ -252,8 +252,8 @@ func (pSR *SqliteRepo) EngineUnique(dbOp string, anOID *oid.OID, pRowBuf DRM.Row
 		    OIDa16, len(CPF), SQL_toUse)
      	fmt.Fprintf(os.Stderr, "Exec: OID<%v> / w %d parms / sql<%s> \n", // dupish?
 		    OIDa16, len(CPF), SQL_toUse)	 
-     	fmt.Fprintf(os.Stderr, "CPF ColPtrsFunc: %v \n", CPF)
-     	fmt.Fprintf(os.Stderr, "CPF [0]: <%T> %v \n", CPF[0], CPF[0])
+     //	fmt.Fprintf(os.Stderr, "CPF ColPtrsFunc: %v \n", CPF)
+     	fmt.Fprintf(os.Stderr, "ColPtrFunc[0]: <%T> %v \n", CPF[0], CPF[0])
         fmt.Fprintf(os.Stderr, "[16]byte: <%T> %v \n", OIDa16, OIDa16)
         fmt.Fprintf(os.Stderr, "[16]byte[:]: <%T> %v \n", OIDa16[:], OIDa16[:])
         
