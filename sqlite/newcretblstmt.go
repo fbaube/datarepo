@@ -99,7 +99,8 @@ func (pSR *SqliteRepo) NewCreateTableStmt(pTD *DRM.TableDetails) (string, error)
 	//	" integer not null \n    primary key autoincrement, " +
 	//	"-- NOTE: integer, not int. \n")
     // Wired:
-        " blob primary key not null \n    check (length(udx_xyz) = 16), " +
+        " blob primary key not null \n    check (length(" + 
+          pTD.PKname + ") = 16), " +
         "-- NOTE: byte[16] array, and no rowid. \n")
     // ================
     //  |||  REPT  |||
